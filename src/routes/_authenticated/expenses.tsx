@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Receipt } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/expenses")({
   head: () => ({ meta: [{ title: "Expenses — EduCore" }] }),
@@ -41,6 +42,8 @@ function ExpensesPage() {
     },
   });
 
+  const dt = useDataTable(expenses, { pageSize: 10, searchFields: ["category", "description"] });
+
   return (
     <AppShell
       title="Expenses"
@@ -68,6 +71,7 @@ function ExpensesPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search expenses..." />
       {expenses.length === 0 && !isLoading ? (
         <EmptyState icon={Receipt} title="No expenses yet" description="Record your first expense." />
       ) : (
@@ -83,7 +87,7 @@ function ExpensesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {expenses.map((e) => (
+              {dt.paginated.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell><Badge variant="outline">{e.category}</Badge></TableCell>
                   <TableCell className="text-muted-foreground max-w-xs truncate">{e.description ?? "—"}</TableCell>
@@ -98,6 +102,9 @@ function ExpensesPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

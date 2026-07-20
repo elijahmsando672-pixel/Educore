@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Library as LibraryIcon } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/library")({
   head: () => ({ meta: [{ title: "Library — EduCore" }] }),
@@ -43,6 +44,8 @@ function LibraryPage() {
     },
   });
 
+  const dt = useDataTable(books, { pageSize: 10, searchFields: ["title", "author", "isbn", "category"] });
+
   return (
     <AppShell
       title="Library"
@@ -72,6 +75,7 @@ function LibraryPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search books..." />
       {books.length === 0 && !isLoading ? (
         <EmptyState icon={LibraryIcon} title="No books yet" description="Add your first library book." />
       ) : (
@@ -88,7 +92,7 @@ function LibraryPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {books.map((b) => (
+              {dt.paginated.map((b) => (
                 <TableRow key={b.id}>
                   <TableCell className="font-medium">{b.title}</TableCell>
                   <TableCell className="text-muted-foreground">{b.author}</TableCell>
@@ -106,6 +110,9 @@ function LibraryPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

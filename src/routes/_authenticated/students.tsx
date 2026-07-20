@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Users } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/students")({
   head: () => ({ meta: [{ title: "Students — EduCore" }] }),
@@ -57,6 +58,8 @@ function StudentsPage() {
     },
   });
 
+  const dt = useDataTable(students, { pageSize: 10, searchFields: ["first_name", "last_name", "admission_number", "guardian_name"] });
+
   return (
     <AppShell
       title="Students"
@@ -93,6 +96,7 @@ function StudentsPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search by name, adm #, guardian..." />
       {students.length === 0 && !isLoading ? (
         <EmptyState
           icon={Users}
@@ -113,7 +117,7 @@ function StudentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {students.map((s) => (
+              {dt.paginated.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="font-mono text-xs">{s.admission_number}</TableCell>
                   <TableCell className="font-medium">{s.first_name} {s.last_name}</TableCell>
@@ -134,6 +138,9 @@ function StudentsPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

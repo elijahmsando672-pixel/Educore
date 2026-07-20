@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { ClipboardCheck } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/exams")({
   head: () => ({ meta: [{ title: "Exams — EduCore" }] }),
@@ -50,6 +51,8 @@ function ExamsPage() {
     },
   });
 
+  const dt = useDataTable(exams, { pageSize: 10, searchFields: ["name"] });
+
   return (
     <AppShell
       title="Exams"
@@ -70,6 +73,7 @@ function ExamsPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search exams..." />
       {exams.length === 0 && !isLoading ? (
         <EmptyState icon={ClipboardCheck} title="No exams yet" description="Create your first exam." />
       ) : (
@@ -84,7 +88,7 @@ function ExamsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {exams.map((e) => (
+              {dt.paginated.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell className="font-medium">{e.name}</TableCell>
                   <TableCell className="text-muted-foreground">{e.terms?.name ?? "—"}</TableCell>
@@ -96,6 +100,9 @@ function ExamsPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

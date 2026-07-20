@@ -7,6 +7,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Wallet } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/payments")({
   head: () => ({ meta: [{ title: "Payments — EduCore" }] }),
@@ -57,8 +58,11 @@ function PaymentsPage() {
     other: "Other",
   };
 
+  const dt = useDataTable(payments, { pageSize: 10, searchFields: ["payment_method", "transaction_ref", "status"] });
+
   return (
     <AppShell title="Payments" description="Track all payment transactions.">
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search payments..." />
       {payments.length === 0 && !isLoading ? (
         <EmptyState icon={Wallet} title="No payments yet" description="Payments will appear here once recorded." />
       ) : (
@@ -76,7 +80,7 @@ function PaymentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {payments.map((p) => (
+              {dt.paginated.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">
                     {p.students ? `${p.students.first_name} ${p.students.last_name}` : "—"}
@@ -95,6 +99,9 @@ function PaymentsPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

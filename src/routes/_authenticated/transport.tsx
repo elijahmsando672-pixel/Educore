@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Bus } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/transport")({
   head: () => ({ meta: [{ title: "Transport — EduCore" }] }),
@@ -41,6 +42,8 @@ function TransportPage() {
     },
   });
 
+  const dt = useDataTable(routes, { pageSize: 10, searchFields: ["route_name", "driver_name"] });
+
   return (
     <AppShell
       title="Transport"
@@ -62,6 +65,7 @@ function TransportPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search routes..." />
       {routes.length === 0 && !isLoading ? (
         <EmptyState icon={Bus} title="No routes yet" description="Create your first transport route." />
       ) : (
@@ -77,7 +81,7 @@ function TransportPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {routes.map((r) => (
+              {dt.paginated.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-medium">{r.route_name}</TableCell>
                   <TableCell className="text-muted-foreground">{r.driver_name ?? "—"}</TableCell>
@@ -90,6 +94,9 @@ function TransportPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

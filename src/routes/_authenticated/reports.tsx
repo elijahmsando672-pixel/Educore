@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, UserCog, CreditCard, Wallet, Receipt, BookOpen, Bus, Home, BarChart3 } from "lucide-react";
+import { EnrollmentBarChart, PaymentPieChart, TrendLineChart } from "@/components/charts";
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({ meta: [{ title: "Reports — EduCore" }] }),
@@ -23,11 +24,12 @@ function ReportsPage() {
         supabase.from("students").select("id", { count: "exact", head: true }).eq("school_id", schoolId!),
         supabase.from("staff").select("id", { count: "exact", head: true }).eq("school_id", schoolId!),
         supabase.from("fee_structures").select("total_amount").eq("school_id", schoolId!),
-        supabase.from("payments").select("amount, status").eq("school_id", schoolId!),
-        supabase.from("expenses").select("amount").eq("school_id", schoolId!),
+        supabase.from("payments").select("amount, status, payment_method, created_at").eq("school_id", schoolId!),
+        supabase.from("expenses").select("amount, expense_date").eq("school_id", schoolId!),
         supabase.from("library_books").select("id", { count: "exact", head: true }).eq("school_id", schoolId!),
         supabase.from("transport_routes").select("id", { count: "exact", head: true }).eq("school_id", schoolId!),
         supabase.from("hostel_rooms").select("id", { count: "exact", head: true }).eq("school_id", schoolId!),
+        supabase.from("students").select("class_id, classes(name)").eq("school_id", schoolId!),
       ]);
 
       const totalFees = fees.data?.reduce((s, f) => s + (f.total_amount ?? 0), 0) ?? 0;
@@ -36,6 +38,41 @@ function ReportsPage() {
       const pendingPayments = payments.data?.filter((p) => p.status === "pending") ?? [];
       const totalPending = pendingPayments.reduce((s, p) => s + (p.amount ?? 0), 0);
       const totalExpenses = expenses.data?.reduce((s, e) => s + (e.amount ?? 0), 0) ?? 0;
+
+      const classCounts: Record<string, number> = {};
+      (students.data ?? []).forEach((s: any) => {
+        const name = s.classes?.name ?? "Unassigned";
+        classCounts[name] = (classCounts[name] ?? 0) + 1;
+      });
+      const enrollmentData = Object.entries(classCounts)
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8);
+
+      const methodCounts: Record<string, number> = {};
+      confirmedPayments.forEach((p: any) => {
+        const method = (p.payment_method ?? "other").replace("_", " ");
+        methodCounts[method] = (methodCounts[method] ?? 0) + (p.amount ?? 0);
+      });
+      const paymentData = Object.entries(methodCounts).map(([name, value]) => ({ name, value }));
+
+      const monthlyData: Record<string, { collected: number; expenses: number }> = {};
+      confirmedPayments.forEach((p: any) => {
+        const d = new Date(p.created_at);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        if (!monthlyData[key]) monthlyData[key] = { collected: 0, expenses: 0 };
+        monthlyData[key].collected += p.amount ?? 0;
+      });
+      (expenses.data ?? []).forEach((e: any) => {
+        const d = new Date(e.expense_date);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        if (!monthlyData[key]) monthlyData[key] = { collected: 0, expenses: 0 };
+        monthlyData[key].expenses += e.amount ?? 0;
+      });
+      const trendData = Object.entries(monthlyData)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(-6)
+        .map(([month, data]) => ({ month, ...data }));
 
       return {
         studentCount: students.count ?? 0,
@@ -47,6 +84,9 @@ function ReportsPage() {
         bookCount: books.count ?? 0,
         routeCount: routes.count ?? 0,
         roomCount: rooms.count ?? 0,
+        enrollmentData,
+        paymentData,
+        trendData,
       };
     },
   });
@@ -61,6 +101,9 @@ function ReportsPage() {
     bookCount: 0,
     routeCount: 0,
     roomCount: 0,
+    enrollmentData: [],
+    paymentData: [],
+    trendData: [],
   };
 
   const overviewCards = [
@@ -134,6 +177,40 @@ function ReportsPage() {
               </p>
             </CardContent>
           </Card>
+        </div>
+
+        <div>
+          <h2 className="mb-4 text-lg font-bold tracking-tight">Analytics</h2>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-border bg-card p-6 shadow-soft">
+              <h3 className="font-semibold">Enrollment by Class</h3>
+              <div className="mt-4">
+                {s.enrollmentData.length > 0 ? (
+                  <EnrollmentBarChart data={s.enrollmentData} />
+                ) : (
+                  <p className="py-8 text-center text-sm text-muted-foreground">No enrollment data yet.</p>
+                )}
+              </div>
+            </div>
+            <div className="rounded-xl border border-border bg-card p-6 shadow-soft">
+              <h3 className="font-semibold">Payments by Method</h3>
+              <div className="mt-4">
+                {s.paymentData.length > 0 ? (
+                  <PaymentPieChart data={s.paymentData} />
+                ) : (
+                  <p className="py-8 text-center text-sm text-muted-foreground">No payment data yet.</p>
+                )}
+              </div>
+            </div>
+          </div>
+          {s.trendData.length > 0 && (
+            <div className="mt-4 rounded-xl border border-border bg-card p-6 shadow-soft">
+              <h3 className="font-semibold">Monthly Trend</h3>
+              <div className="mt-4">
+                <TrendLineChart data={s.trendData} />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Home } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/hostel")({
   head: () => ({ meta: [{ title: "Hostel — EduCore" }] }),
@@ -54,6 +55,8 @@ function HostelPage() {
     },
   });
 
+  const dt = useDataTable(rooms, { pageSize: 10, searchFields: ["room_number", "hostel_name"] });
+
   return (
     <AppShell
       title="Hostel"
@@ -74,6 +77,7 @@ function HostelPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search rooms..." />
       {rooms.length === 0 && !isLoading ? (
         <EmptyState icon={Home} title="No rooms yet" description="Add your first hostel room." />
       ) : (
@@ -88,7 +92,7 @@ function HostelPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rooms.map((r) => (
+              {dt.paginated.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="text-muted-foreground">{r.hostel_name ?? "—"}</TableCell>
                   <TableCell className="font-medium">{r.room_number}</TableCell>
@@ -102,6 +106,9 @@ function HostelPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

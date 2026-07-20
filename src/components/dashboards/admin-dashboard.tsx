@@ -7,6 +7,7 @@ import {
   Users, UserCog, BookOpen, School as SchoolIcon, ArrowRight,
   Calendar, ClipboardCheck, Wallet, Bell,
 } from "lucide-react";
+import { EnrollmentBarChart, PaymentPieChart } from "@/components/charts";
 
 function useCounts(schoolId: string | null) {
   return useQuery({
@@ -37,9 +38,49 @@ function useCounts(schoolId: string | null) {
   });
 }
 
+function useChartData(schoolId: string | null) {
+  return useQuery({
+    queryKey: ["chart-data", schoolId],
+    enabled: !!schoolId,
+    queryFn: async () => {
+      const [classesData, paymentsData] = await Promise.all([
+        supabase
+          .from("students")
+          .select("class_id, classes(name)")
+          .eq("school_id", schoolId!),
+        supabase
+          .from("payments")
+          .select("amount, payment_method, status")
+          .eq("school_id", schoolId!)
+          .eq("status", "confirmed"),
+      ]);
+
+      const classCounts: Record<string, number> = {};
+      (classesData.data ?? []).forEach((s: any) => {
+        const name = s.classes?.name ?? "Unassigned";
+        classCounts[name] = (classCounts[name] ?? 0) + 1;
+      });
+      const enrollmentData = Object.entries(classCounts)
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8);
+
+      const methodCounts: Record<string, number> = {};
+      (paymentsData.data ?? []).forEach((p: any) => {
+        const method = (p.payment_method ?? "other").replace("_", " ");
+        methodCounts[method] = (methodCounts[method] ?? 0) + (p.amount ?? 0);
+      });
+      const paymentData = Object.entries(methodCounts).map(([name, value]) => ({ name, value }));
+
+      return { enrollmentData, paymentData };
+    },
+  });
+}
+
 export function AdminDashboard() {
   const schoolId = getCurrentSchoolId();
   const { data, isLoading } = useCounts(schoolId);
+  const { data: charts } = useChartData(schoolId);
 
   const stats = [
     { label: "Students", value: data?.students ?? 0, icon: Users, href: "/students", tint: "from-primary/15 to-primary/5" },
@@ -75,6 +116,31 @@ export function AdminDashboard() {
             </div>
           </Link>
         ))}
+      </div>
+
+      <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-6 shadow-soft lg:col-span-2">
+          <h2 className="font-semibold">Enrollment by Class</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Student distribution across classes.</p>
+          <div className="mt-4">
+            {charts?.enrollmentData && charts.enrollmentData.length > 0 ? (
+              <EnrollmentBarChart data={charts.enrollmentData} />
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground">No enrollment data yet.</p>
+            )}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-6 shadow-soft">
+          <h2 className="font-semibold">Payments by Method</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Revenue breakdown.</p>
+          <div className="mt-4">
+            {charts?.paymentData && charts.paymentData.length > 0 ? (
+              <PaymentPieChart data={charts.paymentData} />
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground">No payment data yet.</p>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-4 lg:grid-cols-3">

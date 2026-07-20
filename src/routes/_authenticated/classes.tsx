@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { School } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/classes")({
   head: () => ({ meta: [{ title: "Classes — EduCore" }] }),
@@ -55,6 +56,8 @@ function ClassesPage() {
     },
   });
 
+  const dt = useDataTable(classes, { pageSize: 10, searchFields: ["name", "section"] });
+
   return (
     <AppShell
       title="Classes"
@@ -81,6 +84,7 @@ function ClassesPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search classes..." />
       {classes.length === 0 && !isLoading ? (
         <EmptyState icon={School} title="No classes yet" description="Create your first class." />
       ) : (
@@ -96,7 +100,7 @@ function ClassesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {classes.map((c) => (
+              {dt.paginated.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell className="font-medium">{c.name}</TableCell>
                   <TableCell className="text-muted-foreground">
@@ -111,6 +115,9 @@ function ClassesPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

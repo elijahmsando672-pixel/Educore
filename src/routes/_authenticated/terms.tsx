@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/terms")({
   head: () => ({ meta: [{ title: "Terms — EduCore" }] }),
@@ -51,6 +52,8 @@ function TermsPage() {
     },
   });
 
+  const dt = useDataTable(terms, { pageSize: 10, searchFields: ["name"] });
+
   return (
     <AppShell
       title="Terms"
@@ -71,6 +74,7 @@ function TermsPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search terms..." />
       {terms.length === 0 && !isLoading ? (
         <EmptyState icon={Calendar} title="No terms yet" description="Create your first academic term." />
       ) : (
@@ -86,7 +90,7 @@ function TermsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {terms.map((t) => (
+              {dt.paginated.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell className="font-medium">{t.name}</TableCell>
                   <TableCell className="text-muted-foreground">{t.academic_years?.name ?? "—"}</TableCell>
@@ -101,6 +105,9 @@ function TermsPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

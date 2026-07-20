@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { UserCog } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/staff")({
   head: () => ({ meta: [{ title: "Staff — EduCore" }] }),
@@ -44,6 +45,8 @@ function StaffPage() {
     },
   });
 
+  const dt = useDataTable(staff, { pageSize: 10, searchFields: ["first_name", "last_name", "employee_number", "email", "job_title", "department"] });
+
   return (
     <AppShell
       title="Staff"
@@ -71,6 +74,7 @@ function StaffPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search by name, emp #, role..." />
       {staff.length === 0 && !isLoading ? (
         <EmptyState icon={UserCog} title="No staff yet" description="Add your first teacher or staff member." />
       ) : (
@@ -87,7 +91,7 @@ function StaffPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {staff.map((s) => (
+              {dt.paginated.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="font-mono text-xs">{s.employee_number ?? "—"}</TableCell>
                   <TableCell className="font-medium">{s.first_name} {s.last_name}</TableCell>
@@ -107,6 +111,9 @@ function StaffPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>

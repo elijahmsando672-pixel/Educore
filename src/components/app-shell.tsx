@@ -36,6 +36,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard };
 type NavSection = { title: string; items: NavItem[] };
@@ -194,7 +195,10 @@ export function AppShell({ children, title, description, actions }: {
               <p className="truncate text-xs text-muted-foreground">{description}</p>
             ) : null}
           </div>
-          <div className="flex items-center gap-2">{actions}</div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            {actions}
+          </div>
         </header>
         <main className="px-6 py-8">
           {isLoading ? (

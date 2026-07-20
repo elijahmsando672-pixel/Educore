@@ -8,6 +8,7 @@ import { useCurrentSchool } from "@/hooks/use-current-school";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { CreditCard } from "lucide-react";
+import { useDataTable, DataTableToolbar, DataTablePagination } from "@/components/data-table-toolbar";
 
 export const Route = createFileRoute("/_authenticated/fees")({
   head: () => ({ meta: [{ title: "Fees — EduCore" }] }),
@@ -61,6 +62,8 @@ function FeesPage() {
     },
   });
 
+  const dt = useDataTable(fees, { pageSize: 10, searchFields: ["name"] });
+
   return (
     <AppShell
       title="Fee Structures"
@@ -82,6 +85,7 @@ function FeesPage() {
         />
       }
     >
+      <DataTableToolbar search={dt.search} setSearch={dt.setSearch} total={dt.total} placeholder="Search fees..." />
       {fees.length === 0 && !isLoading ? (
         <EmptyState icon={CreditCard} title="No fee structures" description="Create your first fee structure." />
       ) : (
@@ -97,7 +101,7 @@ function FeesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {fees.map((f) => (
+              {dt.paginated.map((f) => (
                 <TableRow key={f.id}>
                   <TableCell className="font-medium">{f.name}</TableCell>
                   <TableCell className="text-muted-foreground">{f.academic_years?.name ?? "—"}</TableCell>
@@ -110,6 +114,9 @@ function FeesPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="px-4 pb-4">
+            <DataTablePagination page={dt.page} totalPages={dt.totalPages} setPage={dt.setPage} />
+          </div>
         </div>
       )}
     </AppShell>
